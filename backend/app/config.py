@@ -21,7 +21,7 @@ if not DB_PATH.is_absolute():
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini").strip() or "gpt-4.1-mini"
-APP_NAME = "CentrAlign Operator"
+APP_NAME = "AgentKernel"
 MAX_STEPS = 8
 MAX_TOOL_ATTEMPTS = 3
 APPROVAL_THRESHOLD_INR = 50_000

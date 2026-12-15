@@ -9,6 +9,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import database
+from .kernel import demo as kernel_demo
+from typing import Literal
 from .config import APP_NAME, STATIC_DIR
 from .connectors import registry
 from .runtime import AgentRuntime, ClarificationError
@@ -27,7 +29,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title=APP_NAME,
-    description="A bounded autonomous company operator prototype for invoice-to-AP work.",
+    description="Async DAG execution lab and stateful policy-checked agent workload.",
     version="0.1.0",
     lifespan=lifespan,
 )
@@ -36,7 +38,17 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.get("/", include_in_schema=False)
 async def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "kernel.html")
+
+
+@app.get("/invoice-demo", include_in_schema=False)
+async def invoice_demo() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.post("/api/kernel/demo")
+async def execute_kernel_demo(scenario: Literal["serial", "parallel", "retry", "failure"] = "parallel") -> dict:
+    return await kernel_demo(scenario)
 
 
 @app.get("/api/health")

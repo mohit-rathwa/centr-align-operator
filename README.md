@@ -1,12 +1,38 @@
-# CentrAlign Operator — AI Employee Proof of Concept
+# AgentKernel — Fault-Tolerant Agent Execution Lab
 
-> **Founding Engineer submission prototype:** a bounded autonomous company operator that turns a natural-language invoice task into a persistent, policy-checked, verified accounts-payable record.
+AgentKernel explores the engineering primitives behind dependable agent execution: dependency graphs, bounded concurrency, explicit retries, failure propagation, verification and observable execution traces.
+
+## Runtime lab
+
+Start the existing FastAPI app and open **http://127.0.0.1:8000**. The runtime lab executes a synthetic ETL DAG (ingest → parallel transforms → aggregate → verify) in four scenarios:
+
+| Scenario | What it demonstrates |
+| --- | --- |
+| Serial baseline | One task slot |
+| Parallel DAG | Dependency-aware concurrent scheduling |
+| Transient fault | Explicit retry eligibility, bounded exponential backoff |
+| Permanent fault | Failure propagation; downstream verification is blocked |
+
+The dashboard reports actual per-run wall time, peak scheduled concurrency, retry count and blocked nodes. These are synthetic workloads, not claims about production throughput.
+
+The scheduler in `backend/app/kernel.py` is independent of invoice data and LLM providers. It rejects cyclic graphs, duplicate IDs and missing dependencies before scheduling; a handler timeout fails closed. The scheduler is **in-process**, not yet a distributed or durable DAG engine. The original stateful invoice workload remains accessible at `/invoice-demo` and retains persistent run history, idempotent ledger writes and approval gates.
+
+Run tests with `pytest -q backend/tests`. API: `POST /api/kernel/demo?scenario=parallel`. Docker setup below remains valid.
+
+## Deployment
+
+The included Render blueprint uses a Docker web service and the existing health endpoint. The free demo uses ephemeral storage; the synthetic DAG does not need persistence or an API key. Do not connect the invoice sample to actual business data.
+
+## Original stateful workload: invoice-to-ledger
+
+
+> **Reference workload:** a bounded autonomous company operator that turns a natural-language invoice task into a persistent, policy-checked, verified accounts-payable record.
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB) ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688) ![State](https://img.shields.io/badge/state-SQLite-003B57) ![Tests](https://img.shields.io/badge/tests-automated-success)
 
 ## Why this prototype
 
-CentrAlign's prompt asks for a system that can understand an outcome, plan actions, use tools, observe results, recover, ask for approval, and verify completion. This prototype focuses on one workflow where those claims can be tested instead of simulated:
+A dependable agent runtime needs a system that can understand an outcome, plan actions, use tools, observe results, recover, ask for approval, and verify completion. This prototype focuses on one workflow where those claims can be tested instead of simulated:
 
 **Find the latest supplier invoice → extract fields → apply company policy → request approval when required → write to an AP ledger → read it back and verify.**
 
@@ -144,7 +170,7 @@ Core modules:
 4. Build an evaluation suite with task success, wrong-vendor rate, policy-bypass rate, duplicate-write rate, recovery rate, and verification false-positive rate.
 5. Add tenant-aware RBAC, signed approval records, encrypted artifacts, rate limits, cost budgets, tracing, metrics, and audit retention.
 
-## Submission checklist
+## Original prototype checklist
 
 - [x] GitHub-ready source tree and dependency list
 - [x] Reproducible local setup and Docker option

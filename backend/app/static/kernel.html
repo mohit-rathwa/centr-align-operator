@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AgentKernel | Runtime Lab</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#0b1220;color:#e4edf7;margin:0}main{max-width:1000px;padding:36px 22px;margin:auto}header{border-bottom:1px solid #253449;padding-bottom:22px}small,.muted{color:#9aafc5}h1{font-size:36px;margin:8px 0}a{color:#7dd3fc}button,select{background:#17253a;color:#e4edf7;border:1px solid #426179;border-radius:7px;padding:10px 15px;font:inherit}button{cursor:pointer;background:#155e75}button:disabled{opacity:.5}section{background:#101c2c;border:1px solid #253449;border-radius:12px;padding:20px;margin:18px 0}#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.metric{border:1px solid #33475d;padding:12px;border-radius:8px}.metric strong{font-size:23px;display:block}.node{border:1px solid #426179;border-radius:8px;padding:10px;flex:1;min-width:125px}.succeeded{border-color:#3ba78a}.failed{border-color:#f87171}.blocked{border-color:#d69e4b}.graph{display:flex;gap:8px;flex-wrap:wrap}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{padding:8px;border-bottom:1px solid #253449}pre{white-space:pre-wrap;overflow-wrap:anywhere}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#status{font-weight:bold}
+</style></head><body><main>
+<header><small>AGENT INFRASTRUCTURE / EXECUTION ENGINE</small><h1>AgentKernel</h1><p class="muted">Inspect dependency scheduling, concurrency, retry budgets and failure propagation in a live synthetic ETL workload.</p><a href="/docs">OpenAPI</a> · <a href="/invoice-demo">Stateful invoice workload</a></header>
+<section><h2>Execution lab</h2><div class="actions"><label for="scenario">Scenario</label><select id="scenario"><option value="parallel">Parallel DAG</option><option value="serial">Serial baseline</option><option value="retry">Transient fault + retry</option><option value="failure">Permanent fault</option></select><button id="run">Execute DAG</button><span id="status" role="status"></span></div><p class="muted">All scenarios use fixed, synthetic handlers. No model key or external service is required.</p></section>
+<section><h2>Execution graph</h2><div id="nodes" class="graph"><div class="node">ingest</div><div class="node">transform_a<br><small>depends on ingest</small></div><div class="node">transform_b<br><small>depends on ingest</small></div><div class="node">aggregate<br><small>depends on both transforms</small></div><div class="node">verify<br><small>depends on aggregate</small></div></div></section>
+<section><h2>Measured runtime metrics</h2><div id="metrics"><span class="muted">Execute a scenario to collect measurements.</span></div></section>
+<section><h2>Event trace</h2><table><thead><tr><th>Elapsed (ms)</th><th>Node</th><th>Event</th><th>Details</th></tr></thead><tbody id="trace"></tbody></table></section>
+<script>
+const el=id=>document.getElementById(id);
+function cell(tag,value,parent){const n=document.createElement(tag);n.textContent=String(value);parent.append(n);return n;}
+el("run").onclick=async()=>{
+ const button=el("run");button.disabled=true;el("status").textContent="Running...";
+ try{
+  const response=await fetch("/api/kernel/demo?scenario="+encodeURIComponent(el("scenario").value),{method:"POST"});
+  if(!response.ok)throw Error("HTTP "+response.status);
+  const data=await response.json();el("status").textContent=data.status.toUpperCase();
+  el("nodes").replaceChildren();el("metrics").replaceChildren();el("trace").replaceChildren();
+  data.nodes.forEach(n=>{const card=cell("div","",el("nodes"));card.className="node "+n.status;cell("strong",n.name,card);cell("p",n.status+" · "+n.attempts+" attempt(s)",card);cell("small",n.depends_on.length?"Depends on "+n.depends_on.join(", "):"Root node",card);if(n.output!==null)cell("pre",JSON.stringify(n.output),card);});
+  const metrics={"Duration (ms)":data.metrics.duration_ms,"Peak concurrency":data.metrics.peak_concurrency,"Retries":data.metrics.retries,"Blocked nodes":data.metrics.blocked};
+  Object.entries(metrics).forEach(([k,v])=>{const card=cell("div","",el("metrics"));card.className="metric";cell("small",k,card);cell("strong",v,card);});
+  data.trace.forEach(t=>{const row=cell("tr","",el("trace"));cell("td",t.elapsed_ms,row);cell("td",t.node,row);cell("td",t.event,row);cell("td",JSON.stringify(Object.fromEntries(Object.entries(t).filter(([k])=>!["elapsed_ms","node","event"].includes(k)))),row);});
+ }catch(err){el("status").textContent=err.message;}finally{button.disabled=false;}
+};
+</script></main></body></html>
